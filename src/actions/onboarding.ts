@@ -30,12 +30,12 @@ export async function registerBusiness(payload: {
         passwordHash: hashedPassword,
       }).returning({ id: users.id });
 
-      return { success: true, tenantId: newTenant.id, userId: newUser.id };
+      return { success: true, tenantId: newTenant.id, userId: newUser.id, error: null };
     });
 
     return result;
   } catch (error) {
     console.log("Registration failed:", error);
-    return { success: false, error: `Email might already be in use.${error}` };
+    return { success: false, error: "Email might already be in use." };
   }
 }
