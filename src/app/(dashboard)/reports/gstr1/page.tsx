@@ -6,9 +6,11 @@ import { generateGSTR1 } from '@/actions/gst';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { Loader2, FileSpreadsheet, Download } from 'lucide-react';
+import { PageError } from '@/components/shared/PageError';
 
 export default function GSTR1Page() {
   const [data, setData] = useState<{ b2b: any[], b2c: any[] } | null>(null);
+  const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'B2B' | 'B2C'>('B2B');
 
@@ -17,18 +19,24 @@ export default function GSTR1Page() {
       const res = await generateGSTR1();
       if (res.success && res.data) {
         setData(res.data);
+      } else {
+        setError(res?.error || "Failed to generate GSTR-1 report.");
       }
       setIsLoading(false);
     };
     fetchReport();
   }, []);
 
-  if (isLoading || !data) {
+  if (isLoading) {
     return (
       <div className="flex h-screen items-center justify-center bg-slate-50">
         <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
       </div>
     );
+  }
+
+  if (!data || error) {
+      return <PageError error={error || 'Failed to fetch balance sheet data.'} />;
   }
 
   // Grand Totals Calculation

@@ -12,7 +12,7 @@ export const authOptions: NextAuthOptions = {
       name: "Credentials",
       credentials: {
         email: { label: "Email", type: "email", placeholder: "admin@pharmacy.com" },
-        password: { label: "Password", type: "password" }
+        password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) {
@@ -37,12 +37,13 @@ export const authOptions: NextAuthOptions = {
             return null; // Incorrect password
           }
 
-          // 3. Return the user object with the attached tenantId
+          // 3. Return the user object with the attached tenantId AND role
           return {
             id: user.id,
             name: user.name,
             email: user.email,
             tenantId: user.tenantId,
+            role: user.role, // <-- ADDED THIS: Now TypeScript is happy!
           };
         } catch (error) {
           console.error("Auth error:", error);
@@ -55,12 +56,14 @@ export const authOptions: NextAuthOptions = {
     async jwt({ token, user }) {
       if (user) {
         token.tenantId = user.tenantId;
+        token.role = user.role;
       }
       return token;
     },
     async session({ session, token }) {
       if (session.user && token.tenantId) {
         session.user.tenantId = token.tenantId;
+        session.user.role = token.role as string;
       }
       return session;
     }

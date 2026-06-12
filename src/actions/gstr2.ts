@@ -13,6 +13,11 @@ export async function generateGSTR2() {
   if (!session?.user?.tenantId) return { success: false, error: "Unauthorized" };
   const tenantId = session.user.tenantId;
 
+     // 🔒 RBAC HARD LOCK: Instantly reject if they are not an ADMIN
+  if (session.user.role !== 'ADMIN') {
+    return { success: false, error: "Access Denied: You do not have permission to view financial statements." };
+  }
+
   try {
     const rawData = await db
       .select({
@@ -60,6 +65,11 @@ export async function processPurchaseReturn(payload: { batchId: string, quantity
   const session = await getServerSession(authOptions);
   if (!session?.user?.tenantId) return { success: false, error: "Unauthorized" };
   const secureTenantId = session.user.tenantId;
+
+     // 🔒 RBAC HARD LOCK: Instantly reject if they are not an ADMIN
+  if (session.user.role !== 'ADMIN') {
+    return { success: false, error: "Access Denied: You do not have permission to view financial statements." };
+  }
 
   try {
     const result = await db.transaction(async (tx) => {

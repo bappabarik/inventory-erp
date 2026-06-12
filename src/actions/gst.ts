@@ -13,6 +13,11 @@ export async function generateGSTR1() {
   if (!session?.user?.tenantId) return { success: false, error: "Unauthorized" };
   const tenantId = session.user.tenantId;
 
+   // 🔒 RBAC HARD LOCK: Instantly reject if they are not an ADMIN
+  if (session.user.role !== 'ADMIN') {
+    return { success: false, error: "Access Denied: You do not have permission to view financial statements." };
+  }
+
   try {
     // Fetch raw invoice data grouped by transaction and tax rate
     const rawData = await db

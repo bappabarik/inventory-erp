@@ -14,9 +14,46 @@ const razorpay = new Razorpay({
   key_secret: process.env.RAZORPAY_KEY_SECRET || 'mock_secret',
 });
 
+// 1. Fetch Billing Details for the UI (New)
+export async function getBillingDetails() {
+  const session = await getServerSession(authOptions);
+  
+  if (!session?.user?.tenantId) return { success: false, error: "Unauthorized" };
+
+  // 🔒 RBAC HARD LOCK: Only Admins can see or manage billing!
+  if (session.user.role !== 'ADMIN') {
+    return { success: false, error: "Access Denied: Only Shop Administrators can manage billing and subscriptions." };
+  }
+
+  try {
+    const [tenant] = await db
+      .select({
+        id: tenants.id,
+        subscriptionStatus: tenants.subscriptionStatus,
+        createdAt: tenants.createdAt,
+        subscriptionEndsAt: tenants.subscriptionEndsAt,
+      })
+      .from(tenants)
+      .where(eq(tenants.id, session.user.tenantId));
+
+    if (!tenant) return { success: false, error: "System Error: Tenant profile not found." };
+
+    return { success: true, data: tenant };
+  } catch (error) {
+    console.error("Failed to fetch billing details:", error);
+    return { success: false, error: "System Error: Database connection failed." };
+  }
+}
+
+// 2. Create the Payment Order (Existing)
 export async function createBillingOrder() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.tenantId) return { success: false, error: "Unauthorized" };
+
+  // 🔒 RBAC HARD LOCK: Instantly reject if they are not an ADMIN
+  if (session.user.role !== 'ADMIN') {
+    return { success: false, error: "Access Denied: You do not have permission to initiate payments." };
+  }
 
   try {
     // SaaS Pricing: ₹499 per month

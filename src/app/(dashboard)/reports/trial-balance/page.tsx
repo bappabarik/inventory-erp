@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { getTrialBalance } from '@/actions/reports';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Loader2, Scale, CheckCircle2, AlertCircle } from 'lucide-react';
+import { PageError } from '@/components/shared/PageError';
 
 type AccountBalance = {
   accountId: string;
@@ -16,6 +17,7 @@ type AccountBalance = {
 
 export default function TrialBalancePage() {
   const [balances, setBalances] = useState<AccountBalance[]>([]);
+  const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -25,19 +27,25 @@ export default function TrialBalancePage() {
         // Sort by Account Type for standard accounting presentation
         const sorted = res.data.sort((a, b) => a.accountType.localeCompare(b.accountType));
         setBalances(sorted);
+      } else {
+        setError(res?.error || "Failed to fetch trial balance data.");
       }
       setIsLoading(false);
     };
     fetchReport();
   }, []);
 
-  if (isLoading) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-slate-50">
-        <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
-      </div>
-    );
-  }
+    if (isLoading) {
+      return (
+        <div className="flex h-screen items-center justify-center bg-slate-50">
+          <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
+        </div>
+      );
+    }
+  
+    if (balances.length === 0 || error) {
+        return <PageError error={error || 'Failed to fetch balance sheet data.'} />;
+    }
 
   // Calculate Grand Totals
   const totalDebits = balances.reduce((sum, acc) => sum + acc.debitBalance, 0);

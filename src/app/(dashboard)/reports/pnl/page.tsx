@@ -4,7 +4,9 @@
 import { useEffect, useState } from 'react';
 import { getProfitAndLoss } from '@/actions/reports';
 import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
-import { Loader2, TrendingUp, TrendingDown, DollarSign, Activity } from 'lucide-react';
+import { ShieldAlert, TrendingUp, TrendingDown, DollarSign, Activity, Loader2 } from 'lucide-react';
+import Link from 'next/link';
+import { PageError } from '@/components/shared/PageError';
 
 type PnLData = {
   revenue: number;
@@ -13,8 +15,10 @@ type PnLData = {
   margin: number;
 };
 
+
 export default function PnLPage() {
   const [data, setData] = useState<PnLData | null>(null);
+  const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -22,18 +26,24 @@ export default function PnLPage() {
       const res = await getProfitAndLoss();
       if (res.success && res.data) {
         setData(res.data);
+      } else {
+        setError(res?.error || "Failed to fetch P&L data.");
       }
       setIsLoading(false);
     };
     fetchData();
   }, []);
 
-  if (isLoading || !data) {
+    if (isLoading) {
     return (
       <div className="flex h-screen items-center justify-center bg-slate-50">
         <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
       </div>
     );
+  }
+
+  if (!data || error) {
+      return <PageError error={error || 'Failed to fetch balance sheet data.'} />;
   }
 
   const isProfitable = data.grossProfit >= 0;

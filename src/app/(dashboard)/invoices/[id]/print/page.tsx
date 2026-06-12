@@ -2,28 +2,38 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { getInvoiceById } from '@/actions/invoices';
+import { getTenantProfile } from '@/actions/tenant'; // <-- NEW IMPORT
 import { Button } from '@/components/ui/button';
 import { Printer, X, Loader2 } from 'lucide-react';
 
 export default function PrintInvoicePage() {
   const { id } = useParams() as { id: string };
+  const router = useRouter();
   const [invoice, setInvoice] = useState<any>(null);
+  const [tenant, setTenant] = useState<any>(null); // <-- NEW STATE
 
   useEffect(() => {
-    const fetchInvoice = async () => {
-      const res = await getInvoiceById(id);
-      if (res.success) setInvoice(res.invoice);
+    const fetchData = async () => {
+      // Fetch both the invoice and the shop profile at the same time
+      const [invRes, tenantRes] = await Promise.all([
+        getInvoiceById(id),
+        getTenantProfile()
+      ]);
+      
+      if (invRes.success) setInvoice(invRes.invoice);
+      if (tenantRes.success) setTenant(tenantRes.data);
     };
-    fetchInvoice();
+    fetchData();
   }, [id]);
 
-  if (!invoice) {
+  // Wait until BOTH the invoice and the tenant data are loaded
+  if (!invoice || !tenant) {
     return <div className="flex h-screen items-center justify-center"><Loader2 className="animate-spin h-8 w-8 text-slate-400" /></div>;
   }
 
-  // Calculate Totals using the new database fields
+  // Calculate Totals using the database fields
   const grandTotal = invoice.items.reduce((acc: number, item: any) => acc + Number(item.lineTotal), 0);
   
   // Back-calculate tax from the inclusive line totals
@@ -59,10 +69,21 @@ export default function PrintInvoicePage() {
             <p className="text-sm text-slate-500 mt-1">Invoice Ref: {invoice.id.split('-')[0].toUpperCase()}</p>
             <p className="text-sm text-slate-500">Date: {invoice.date}</p>
           </div>
+          
+          {/* DYNAMIC TENANT DETAILS */}
           <div className="text-right">
-            <h2 className="text-xl font-bold">Cloud ERP Pro</h2>
-            <p className="text-sm text-slate-500">GSTIN: 22AAAAA0000A1Z5</p>
-            <p className="text-sm text-slate-500">123 Market Street, India</p>
+            <h2 className="text-xl font-bold text-slate-900">{tenant.businessName || 'Your Shop Name'}</h2>
+            
+            {tenant.address && (
+              <p className="text-sm text-slate-600 whitespace-pre-wrap mt-1">{tenant.address}</p>
+            )}
+            
+            <div className="mt-2 space-y-0.5">
+              {tenant.gstin && <p className="text-sm text-slate-500">GSTIN: <span className="font-semibold text-slate-700">{tenant.gstin}</span></p>}
+              {tenant.dlNumber && <p className="text-sm text-slate-500">D.L. No: <span className="font-semibold text-slate-700">{tenant.dlNumber}</span></p>}
+              {tenant.phone && <p className="text-sm text-slate-500">Ph: {tenant.phone}</p>}
+              {tenant.email && <p className="text-sm text-slate-500">{tenant.email}</p>}
+            </div>
           </div>
         </div>
 
@@ -113,11 +134,22 @@ export default function PrintInvoicePage() {
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="mt-16 pt-8 border-t text-center text-xs text-slate-500">
-          <p>Thank you for your business!</p>
-          <p>This is a computer-generated invoice.</p>
+        {/* Dynamic Bank Details & Footer */}
+        <div className="mt-12 pt-8 border-t flex flex-col sm:flex-row justify-between text-xs text-slate-500">
+          <div className="mb-4 sm:mb-0 max-w-[50%]">
+            {tenant.bankDetails && (
+              <>
+                <p className="font-bold text-slate-700 mb-1">Bank Details (For NEFT/RTGS):</p>
+                <p className="whitespace-pre-wrap font-mono">{tenant.bankDetails}</p>
+              </>
+            )}
+          </div>
+          <div className="text-right">
+            <p className="font-bold text-slate-700">Thank you for your business!</p>
+            <p className="mt-1">This is a computer-generated invoice.</p>
+          </div>
         </div>
+
       </div>
     </div>
   );

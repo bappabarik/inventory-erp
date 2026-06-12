@@ -10,7 +10,13 @@ import { eq, and, sql } from 'drizzle-orm';
 export async function getProfitAndLoss() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.tenantId) return { success: false, error: "Unauthorized" };
+
   const tenantId = session.user.tenantId;
+
+  // 🔒 RBAC HARD LOCK: Instantly reject if they are not an ADMIN
+  if (session.user.role !== 'ADMIN') {
+    return { success: false, error: "Access Denied: You do not have permission to view financial statements." };
+  }
 
   try {
     // 1. Calculate Total Sales Revenue from the Ledger
@@ -62,7 +68,8 @@ export async function getProfitAndLoss() {
         cogs: totalCogs,
         grossProfit: grossProfit,
         margin: grossMarginPercent
-      } 
+      },
+      error: null,
     };
   } catch (error) {
     console.error("Failed to generate P&L:", error);
@@ -75,6 +82,11 @@ export async function getTrialBalance() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.tenantId) return { success: false, error: "Unauthorized" };
   const tenantId = session.user.tenantId;
+
+  // 🔒 RBAC HARD LOCK: Instantly reject if they are not an ADMIN
+  if (session.user.role !== 'ADMIN') {
+    return { success: false, error: "Access Denied: You do not have permission to view financial statements." };
+  }
 
   try {
     // Group by account and sum all debits and credits
@@ -115,6 +127,11 @@ export async function getBalanceSheet() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.tenantId) return { success: false, error: "Unauthorized" };
   const tenantId = session.user.tenantId;
+
+  // 🔒 RBAC HARD LOCK: Instantly reject if they are not an ADMIN
+  if (session.user.role !== 'ADMIN') {
+    return { success: false, error: "Access Denied: You do not have permission to view financial statements." };
+  }
 
   try {
     const rawBalances = await db

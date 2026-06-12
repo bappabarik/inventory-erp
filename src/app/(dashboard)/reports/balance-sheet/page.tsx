@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { getBalanceSheet } from '@/actions/reports';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Loader2, Landmark, CheckCircle2 } from 'lucide-react';
+import { PageError } from '@/components/shared/PageError';
 
 type BalanceSheetData = {
   assets: { name: string; amount: number }[];
@@ -15,23 +16,32 @@ type BalanceSheetData = {
 
 export default function BalanceSheetPage() {
   const [data, setData] = useState<BalanceSheetData | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const fetchReport = async () => {
       const res = await getBalanceSheet();
-      if (res.success && res.data) setData(res.data);
+      if (res.success && res.data) {
+        setData(res.data)
+      } else {
+        setError(res?.error || "Failed to fetch balance sheet data.");
+      }
       setIsLoading(false);
     };
     fetchReport();
   }, []);
 
-  if (isLoading || !data) {
+  if (isLoading) {
     return (
       <div className="flex h-screen items-center justify-center bg-slate-50">
         <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
       </div>
     );
+  }
+
+  if (!data || error) {
+    return <PageError error={error || 'Failed to fetch balance sheet data.'} />;
   }
 
   // Math precision check

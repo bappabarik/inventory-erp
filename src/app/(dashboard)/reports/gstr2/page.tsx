@@ -5,9 +5,11 @@ import { useEffect, useState } from 'react';
 import { generateGSTR2 } from '@/actions/gstr2';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Loader2, FileSpreadsheet, Download, ShieldCheck } from 'lucide-react';
+import { PageError } from '@/components/shared/PageError';
 
 export default function GSTR2Page() {
   const [data, setData] = useState<any[]>([]);
+  const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -15,19 +17,25 @@ export default function GSTR2Page() {
       const res = await generateGSTR2();
       if (res.success && res.data) {
         setData(res.data);
+      } else {
+        setError(res?.error || "Failed to generate GSTR-2 report.");
       }
       setIsLoading(false);
     };
     fetchReport();
   }, []);
 
-  if (isLoading) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-slate-50">
-        <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
-      </div>
-    );
-  }
+    if (isLoading) {
+      return (
+        <div className="flex h-screen items-center justify-center bg-slate-50">
+          <Loader2 className="h-8 w-8 animate-spin text-slate-400" />
+        </div>
+      );
+    }
+  
+    if (data.length === 0 || error) {
+        return <PageError error={error || 'Failed to fetch balance sheet data.'} />;
+    }
 
   // Calculate Total Input Tax Credit (ITC)
   const totalITC = data.reduce((acc, curr) => acc + curr.cgst + curr.sgst, 0);
